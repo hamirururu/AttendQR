@@ -1,0 +1,12 @@
+{
+  "name": "qr-attendance-system",
+  "version": "1.0.0",
+  "description": "Local QR Attendance System with anti-cheat mechanisms",
+  "scripts": {
+    "install:backend": "cd backend && npm install",
+    "start": "cd backend && node server.js",
+    "dev": "cd backend && npx nodemon server.js"
+  },
+  "keywords": ["attendance", "qr-code", "anti-cheat"],
+  "license": "MIT"
+}

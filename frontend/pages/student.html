@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Login — QR Attendance</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:       #0f172a;
+      --surface:  #1e293b;
+      --border:   #334155;
+      --accent:   #6366f1;
+      --accent-h: #4f46e5;
+      --text:     #f1f5f9;
+      --muted:    #94a3b8;
+      --error:    #f87171;
+      --success:  #34d399;
+      --mono:     'Courier New', monospace;
+      --radius:   12px;
+    }
+
+    body {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 2.25rem 2rem;
+    }
+
+    /* ── Logo ── */
+    .logo {
+      text-align: center;
+      margin-bottom: 1.75rem;
+    }
+    .logo-icon {
+      width: 52px; height: 52px;
+      background: var(--accent);
+      border-radius: 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.6rem;
+      margin-bottom: 0.75rem;
+    }
+    h1 { font-size: 1.45rem; font-weight: 700; }
+    .subtitle { color: var(--muted); font-size: 0.85rem; margin-top: 0.2rem; }
+
+    /* ── Tabs ── */
+    .tabs {
+      display: flex;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      margin-bottom: 1.5rem;
+    }
+    .tab {
+      flex: 1;
+      padding: 0.55rem;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+    .tab.active { background: var(--accent); color: #fff; }
+
+    /* ── Form ── */
+    .form-group { margin-bottom: 1rem; }
+    label {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 0.35rem;
+    }
+    input {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 0.95rem;
+      padding: 0.62rem 0.85rem;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(99,102,241,0.18);
+    }
+    input::placeholder { color: #475569; }
+
+    /* ── Button ── */
+    .btn {
+      width: 100%;
+      padding: 0.72rem;
+      background: var(--accent);
+      border: none;
+      border-radius: 8px;
+      color: #fff;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+      margin-top: 0.4rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+    .btn:hover    { background: var(--accent-h); }
+    .btn:active   { transform: scale(0.985); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+
+    /* ── Alert ── */
+    .alert {
+      display: none;
+      border-radius: 8px;
+      padding: 0.65rem 0.9rem;
+      font-size: 0.85rem;
+      margin-bottom: 1rem;
+      line-height: 1.4;
+    }
+    .alert.error   { background: rgba(248,113,113,0.1); border: 1px solid var(--error);   color: var(--error); }
+    .alert.success { background: rgba(52,211,153,0.1);  border: 1px solid var(--success); color: var(--success); }
+    .alert.show    { display: block; }
+
+    /* ── Panels ── */
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    /* ── Footer link ── */
+    .footer { text-align: center; margin-top: 1.25rem; font-size: 0.8rem; color: var(--muted); }
+    .footer a { color: var(--accent); text-decoration: none; font-weight: 600; }
+
+    /* ── Spinner ── */
+    .spinner {
+      width: 15px; height: 15px;
+      border: 2px solid rgba(255,255,255,0.4);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.65s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Password strength ── */
+    .strength-bar {
+      height: 3px;
+      border-radius: 2px;
+      margin-top: 6px;
+      background: var(--border);
+      overflow: hidden;
+    }
+    .strength-fill {
+      height: 100%;
+      border-radius: 2px;
+      transition: width 0.3s, background 0.3s;
+      width: 0%;
+    }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <div class="logo">
+    <div class="logo-icon">📋</div>
+    <h1>Student Portal</h1>
+    <p class="subtitle">QR Attendance System</p>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="login">Sign In</button>
+    <button class="tab"        data-tab="register">Register</button>
+  </div>
+
+  <div id="alert" class="alert"></div>
+
+  <!-- ── Login Panel ─────────────────────────────────────────── -->
+  <div id="panel-login" class="panel active">
+    <div class="form-group">
+      <label for="l-email">Email</label>
+      <input id="l-email" type="email" placeholder="you@example.com" autocomplete="email" />
+    </div>
+    <div class="form-group">
+      <label for="l-pass">Password</label>
+      <input id="l-pass" type="password" placeholder="••••••••" autocomplete="current-password" />
+    </div>
+    <button class="btn" id="login-btn">Sign In</button>
+    <p class="footer">No account? <a href="#" data-tab="register">Create one →</a></p>
+  </div>
+
+  <!-- ── Register Panel ─────────────────────────────────────── -->
+  <div id="panel-register" class="panel">
+    <div class="form-group">
+      <label for="r-name">Full Name</label>
+      <input id="r-name" type="text" placeholder="Juan dela Cruz" autocomplete="name" />
+    </div>
+    <div class="form-group">
+      <label for="r-email">Email</label>
+      <input id="r-email" type="email" placeholder="you@example.com" autocomplete="email" />
+    </div>
+    <div class="form-group">
+      <label for="r-pass">Password <span style="font-weight:400;text-transform:none">(min 8 chars)</span></label>
+      <input id="r-pass" type="password" placeholder="••••••••" autocomplete="new-password" />
+      <div class="strength-bar"><div class="strength-fill" id="strength-fill"></div></div>
+    </div>
+    <div class="form-group">
+      <label for="r-confirm">Confirm Password</label>
+      <input id="r-confirm" type="password" placeholder="••••••••" autocomplete="new-password" />
+    </div>
+    <button class="btn" id="reg-btn">Create Account</button>
+    <p class="footer">Already have an account? <a href="#" data-tab="login">Sign in →</a></p>
+  </div>
+</div>
+
+<script>
+  const API = '';   // same-origin; change to 'http://localhost:3000' if separate
+
+  // ── Redirect if already logged in ─────────────────────────────────────────
+  if (localStorage.getItem('student_token')) {
+    window.location.replace('/pages/dashboard.html');
+  }
+
+  // ── Tab switching ──────────────────────────────────────────────────────────
+  function switchTab(name) {
+    document.querySelectorAll('.tab').forEach(b =>
+      b.classList.toggle('active', b.dataset.tab === name));
+    document.querySelectorAll('.panel').forEach(p =>
+      p.classList.toggle('active', p.id === `panel-${name}`));
+    hideAlert();
+  }
+  document.querySelectorAll('[data-tab]').forEach(el =>
+    el.addEventListener('click', e => { e.preventDefault(); switchTab(el.dataset.tab); }));
+
+  // ── Alert ─────────────────────────────────────────────────────────────────
+  function showAlert(msg, type = 'error') {
+    const el = document.getElementById('alert');
+    el.textContent = msg;
+    el.className = `alert ${type} show`;
+  }
+  function hideAlert() {
+    document.getElementById('alert').className = 'alert';
+  }
+
+  // ── Button loading state ───────────────────────────────────────────────────
+  function setLoading(btn, loading, label) {
+    btn.disabled = loading;
+    btn.innerHTML = loading
+      ? `<span class="spinner"></span>${label}…`
+      : label;
+  }
+
+  // ── Password strength ──────────────────────────────────────────────────────
+  document.getElementById('r-pass').addEventListener('input', function () {
+    const val = this.value;
+    let score = 0;
+    if (val.length >= 8)  score++;
+    if (val.length >= 12) score++;
+    if (/[A-Z]/.test(val) && /[a-z]/.test(val)) score++;
+    if (/\d/.test(val))   score++;
+    if (/[^A-Za-z0-9]/.test(val)) score++;
+
+    const fill   = document.getElementById('strength-fill');
+    const colors = ['#f87171', '#fb923c', '#fbbf24', '#34d399', '#6366f1'];
+    fill.style.width      = (score * 20) + '%';
+    fill.style.background = colors[score - 1] || '#334155';
+  });
+
+  // ── Login ──────────────────────────────────────────────────────────────────
+  document.getElementById('login-btn').addEventListener('click', doLogin);
+  document.getElementById('l-pass').addEventListener('keydown', e => e.key === 'Enter' && doLogin());
+
+  async function doLogin() {
+    const btn   = document.getElementById('login-btn');
+    const email = document.getElementById('l-email').value.trim();
+    const pass  = document.getElementById('l-pass').value;
+
+    if (!email || !pass) return showAlert('Please fill in both fields.');
+
+    setLoading(btn, true, 'Sign In');
+    hideAlert();
+
+    try {
+      const res  = await fetch(`${API}/api/student-login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password: pass }),
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        showAlert(data.error || 'Login failed.');
+      } else {
+        localStorage.setItem('student_token', data.token);
+        localStorage.setItem('student_name',  data.student.name);
+        localStorage.setItem('student_email', data.student.email);
+        localStorage.setItem('student_id',    data.student.id);
+        showAlert('Login successful! Redirecting…', 'success');
+        setTimeout(() => window.location.replace('/pages/dashboard.html'), 700);
+      }
+    } catch {
+      showAlert('Network error — is the server running?');
+    } finally {
+      setLoading(btn, false, 'Sign In');
+    }
+  }
+
+  // ── Register ───────────────────────────────────────────────────────────────
+  document.getElementById('reg-btn').addEventListener('click', doRegister);
+
+  async function doRegister() {
+    const btn     = document.getElementById('reg-btn');
+    const name    = document.getElementById('r-name').value.trim();
+    const email   = document.getElementById('r-email').value.trim();
+    const pass    = document.getElementById('r-pass').value;
+    const confirm = document.getElementById('r-confirm').value;
+
+    if (!name || !email || !pass || !confirm) return showAlert('Please fill in all fields.');
+    if (pass.length < 8)  return showAlert('Password must be at least 8 characters.');
+    if (pass !== confirm) return showAlert('Passwords do not match.');
+
+    setLoading(btn, true, 'Create Account');
+    hideAlert();
+
+    try {
+      const res  = await fetch(`${API}/api/student-register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, password: pass }),
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        const msg = data.details ? data.details.join(' • ') : (data.error || 'Registration failed.');
+        showAlert(msg);
+      } else {
+        showAlert('Account created! Please sign in.', 'success');
+        setTimeout(() => switchTab('login'), 1400);
+      }
+    } catch {
+      showAlert('Network error — is the server running?');
+    } finally {
+      setLoading(btn, false, 'Create Account');
+    }
+  }
+</script>
+</body>
+</html>

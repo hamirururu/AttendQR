@@ -1,0 +1,5 @@
+node_modules/
+backend/db/attendance.db
+backend/db/*.db
+.env
+*.log

@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Dashboard — QR Attendance</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:       #0f172a;
+      --surface:  #1e293b;
+      --surface2: #243044;
+      --border:   #334155;
+      --accent:   #6366f1;
+      --text:     #f1f5f9;
+      --muted:    #94a3b8;
+      --green:    #34d399;
+      --yellow:   #fbbf24;
+      --red:      #f87171;
+      --mono:     'Courier New', monospace;
+      --radius:   12px;
+    }
+
+    body {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    /* ── Topbar ─────────────────────────────────────────── */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      height: 56px;
+      display: flex;
+      align-items: center;
+      padding: 0 1.5rem;
+      gap: 1rem;
+    }
+    .topbar-brand {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-weight: 700;
+      font-size: 0.95rem;
+      flex: 1;
+    }
+    .brand-icon {
+      width: 30px; height: 30px;
+      background: var(--accent);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1rem;
+    }
+    .topbar-user {
+      font-size: 0.8rem;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .avatar {
+      width: 28px; height: 28px;
+      background: var(--accent);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #fff;
+      flex-shrink: 0;
+    }
+    .logout-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 6px;
+      padding: 0.28rem 0.65rem;
+      font-size: 0.78rem;
+      cursor: pointer;
+      transition: color 0.15s, border-color 0.15s, background 0.15s;
+    }
+    .logout-btn:hover {
+      color: var(--red);
+      border-color: var(--red);
+      background: rgba(248,113,113,0.08);
+    }
+
+    /* ── Main ────────────────────────────────────────────── */
+    main {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem;
+    }
+
+    .page-title { font-size: 1.5rem; font-weight: 700; }
+    .page-sub   { color: var(--muted); font-size: 0.85rem; margin-top: 0.2rem; margin-bottom: 2rem; }
+
+    /* ── Stats grid ──────────────────────────────────────── */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1rem;
+      margin-bottom: 1.75rem;
+    }
+    @media (max-width: 640px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+
+    .stat {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.1rem 1.25rem;
+    }
+    .stat-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+    }
+    .stat-value {
+      font-size: 1.9rem;
+      font-weight: 800;
+      margin-top: 0.3rem;
+      line-height: 1;
+    }
+    .c-accent  { color: var(--accent); }
+    .c-green   { color: var(--green); }
+    .c-yellow  { color: var(--yellow); }
+
+    /* ── Section card ────────────────────────────────────── */
+    .section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      margin-bottom: 1.5rem;
+    }
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.9rem 1.25rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .section-title { font-size: 0.9rem; font-weight: 700; }
+    .badge {
+      font-size: 0.72rem;
+      padding: 0.18rem 0.55rem;
+      border-radius: 99px;
+      font-weight: 600;
+    }
+    .badge-accent { background: rgba(99,102,241,0.15); color: var(--accent); }
+    .badge-green  { background: rgba(52,211,153,0.12);  color: var(--green); }
+    .badge-yellow { background: rgba(251,191,36,0.12);  color: var(--yellow); }
+
+    /* ── Profile grid ────────────────────────────────────── */
+    .profile-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+    @media (max-width: 520px) { .profile-grid { grid-template-columns: 1fr; } }
+
+    .profile-item {
+      padding: 0.9rem 1.25rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .profile-item:nth-child(odd)  { border-right: 1px solid var(--border); }
+    .profile-item:nth-last-child(-n+2) { border-bottom: none; }
+    @media (max-width: 520px) {
+      .profile-item:nth-child(odd) { border-right: none; }
+      .profile-item:nth-last-child(2) { border-bottom: 1px solid var(--border); }
+    }
+    .item-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .item-value {
+      font-size: 0.875rem;
+      margin-top: 0.2rem;
+      word-break: break-all;
+    }
+
+    /* ── Log table ───────────────────────────────────────── */
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th {
+      padding: 0.7rem 1.25rem;
+      text-align: left;
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      background: var(--surface2);
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    td {
+      padding: 0.85rem 1.25rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(255,255,255,0.02); }
+
+    .status-badge {
+      display: inline-block;
+      padding: 0.15rem 0.55rem;
+      border-radius: 99px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .s-present { background: rgba(52,211,153,0.12);  color: var(--green); }
+    .s-late    { background: rgba(251,191,36,0.12);  color: var(--yellow); }
+    .s-absent  { background: rgba(248,113,113,0.12); color: var(--red); }
+
+    /* ── Empty / error ───────────────────────────────────── */
+    .empty {
+      padding: 2.5rem 1.25rem;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.875rem;
+    }
+    .empty .icon { font-size: 2rem; margin-bottom: 0.5rem; }
+
+    /* ── Pulse skeleton ──────────────────────────────────── */
+    .pulse { animation: pulse 1.4s ease-in-out infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.35} }
+  </style>
+</head>
+<body>
+
+<!-- ── Topbar ─────────────────────────────────────────────────────────────── -->
+<header class="topbar">
+  <div class="topbar-brand">
+    <div class="brand-icon">📋</div>
+    QR Attendance
+  </div>
+  <div class="topbar-user">
+    <div class="avatar" id="nav-avatar">?</div>
+    <span id="nav-name">Loading…</span>
+  </div>
+  <button class="logout-btn" id="logout-btn">Sign Out</button>
+</header>
+
+<!-- ── Main ──────────────────────────────────────────────────────────────── -->
+<main>
+  <h1 class="page-title" id="greeting">Welcome back!</h1>
+  <p  class="page-sub"  id="last-login">Last login: —</p>
+
+  <!-- Stats -->
+  <div class="stats">
+    <div class="stat">
+      <div class="stat-label">Total Sessions</div>
+      <div class="stat-value c-accent pulse" id="s-total">—</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Present</div>
+      <div class="stat-value c-green pulse" id="s-present">—</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Late</div>
+      <div class="stat-value c-yellow pulse" id="s-late">—</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Attendance Rate</div>
+      <div class="stat-value c-green pulse" id="s-rate">—</div>
+    </div>
+  </div>
+
+  <!-- Profile -->
+  <div class="section">
+    <div class="section-head">
+      <span class="section-title">My Profile</span>
+    </div>
+    <div class="profile-grid">
+      <div class="profile-item">
+        <div class="item-label">Full Name</div>
+        <div class="item-value" id="p-name">—</div>
+      </div>
+      <div class="profile-item">
+        <div class="item-label">Email</div>
+        <div class="item-value" id="p-email">—</div>
+      </div>
+      <div class="profile-item">
+        <div class="item-label">Student ID</div>
+        <div class="item-value" id="p-id" style="font-family:var(--mono);font-size:0.78rem">—</div>
+      </div>
+      <div class="profile-item">
+        <div class="item-label">Member Since</div>
+        <div class="item-value" id="p-created">—</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- QR Generator -->
+  <div class="section">
+    <div class="section-head">
+      <span class="section-title">My QR Code</span>
+      <button class="logout-btn" onclick="fetchStudentQR()" style="margin-left:auto;">Refresh</button>
+    </div>
+    <div style="text-align:center;padding:1.5rem;">
+      <img id="student-qr" src="" alt="QR Code" style="width:220px;height:220px;background:#fff;border-radius:8px;box-shadow:0 2px 8px #0002;" />
+      <div id="qr-expiry" style="margin-top:10px;color:var(--muted);font-size:0.9rem;">QR expires in —</div>
+    </div>
+  </div>
+
+  <!-- Attendance Log -->
+  <div class="section">
+    <div class="section-head">
+      <span class="section-title">Attendance Log</span>
+      <span class="badge badge-accent" id="log-badge">Loading…</span>
+    </div>
+    <div id="log-body">
+      <div class="empty">
+        <div class="icon pulse">⏳</div>
+        Loading attendance records…
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+  const API   = '';
+  const token = localStorage.getItem('student_token');
+
+  // ── Auth guard ─────────────────────────────────────────────────────────────
+  if (!token) window.location.replace('/pages/login.html');
+
+  // ── Logout ─────────────────────────────────────────────────────────────────
+  document.getElementById('logout-btn').addEventListener('click', () => {
+    ['student_token','student_name','student_email','student_id'].forEach(k =>
+      localStorage.removeItem(k));
+    window.location.replace('/pages/student.html');
+  });
+  // ── QR Generator ───────────────────────────────────────────────
+  let qrTimer = null;
+async function fetchStudentQR() {
+  try {
+    const token = localStorage.getItem('student_token');
+
+    if (!token) {
+      alert('Not logged in');
+      return window.location.href = '/pages/login.html';
+    }
+
+    const res = await fetch('/api/student/generate-qr', {
+      headers: {
+        Authorization: `Bearer ${token}`
+      }
+    });
+
+    console.log('Status:', res.status);
+
+    const data = await res.json();
+    console.log('QR Data:', data);
+
+    if (!res.ok) {
+      throw new Error(data.error || 'Failed to get QR');
+    }
+
+    document.getElementById('student-qr').src = data.qrDataUrl;
+
+    updateQRExpiry(data.expiresAt);
+
+  } catch (err) {
+    console.error('QR ERROR:', err);
+    document.getElementById('qr-expiry').textContent = err.message;
+  }
+}
+
+  function updateQRExpiry(expiresAt) {
+    clearInterval(qrTimer);
+    function update() {
+      const remaining = Math.max(0, expiresAt - Date.now());
+      const secs = Math.ceil(remaining / 1000);
+      document.getElementById('qr-expiry').textContent = `QR expires in ${secs}s`;
+      if (remaining <= 0) clearInterval(qrTimer);
+    }
+    update();
+    qrTimer = setInterval(update, 500);
+  }
+
+  // Auto-fetch QR on page load
+  fetchStudentQR();
+
+  // ── Formatters ──────────────────────────────────────────────────────────────
+  function fmt(dt) {
+    if (!dt) return '—';
+    const d = new Date(dt.endsWith('Z') ? dt : dt + 'Z');
+    return d.toLocaleString('en-PH', {
+      month: 'short', day: 'numeric', year: 'numeric',
+      hour: '2-digit', minute: '2-digit',
+    });
+  }
+  function fmtShort(dt) {
+    if (!dt) return '—';
+    const d = new Date(dt.endsWith('Z') ? dt : dt + 'Z');
+    return d.toLocaleDateString('en-PH', { year: 'numeric', month: 'short', day: 'numeric' });
+  }
+
+
+  // ── Load profile ───────────────────────────────────────────────────────────
+  async function load() {
+    try {
+      const res = await fetch(`${API}/api/student-profile`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+
+      if (res.status === 401) {
+        localStorage.removeItem('student_token');
+        return window.location.replace('/pages/login.html');
+      }
+
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to load');
+
+      const { student, attendance } = data;
+
+      // ── Topbar ─────────────────────────────────────────────────────────────
+      document.getElementById('nav-name').textContent   = student.name;
+      document.getElementById('nav-avatar').textContent = student.name[0].toUpperCase();
+
+      // ── Greeting ───────────────────────────────────────────────────────────
+      const hr = new Date().getHours();
+      const greet = hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
+      document.getElementById('greeting').textContent =
+        `${greet}, ${student.name.split(' ')[0]}! 👋`;
+      document.getElementById('last-login').textContent =
+        student.last_login ? `Last login: ${fmt(student.last_login)}` : 'Welcome! This is your first login.';
+
+      // ── Stats ──────────────────────────────────────────────────────────────
+      const { total, present, late } = attendance.summary;
+      const rate = total > 0 ? Math.round((present / total) * 100) : 0;
+
+      document.getElementById('s-total').textContent   = total;
+      document.getElementById('s-present').textContent = present;
+      document.getElementById('s-late').textContent    = late;
+      document.getElementById('s-rate').textContent    = `${rate}%`;
+
+      // ── Profile ────────────────────────────────────────────────────────────
+      document.getElementById('p-name').textContent    = student.name;
+      document.getElementById('p-email').textContent   = student.email;
+      document.getElementById('p-id').textContent      = student.id;
+      document.getElementById('p-created').textContent = fmtShort(student.created_at);
+
+      // ── Log table ──────────────────────────────────────────────────────────
+      const logs = attendance.recent_logs;
+      document.getElementById('log-badge').textContent = `${logs.length} records`;
+
+      if (!logs.length) {
+        document.getElementById('log-body').innerHTML = `
+          <div class="empty">
+            <div class="icon">📵</div>
+            No attendance records yet — start scanning QR codes!
+          </div>`;
+      } else {
+        document.getElementById('log-body').innerHTML = `
+          <table>
+            <thead>
+              <tr>
+                <th>Date &amp; Time</th>
+                <th>Status</th>
+                <th>IP Address</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${logs.map(l => `
+                <tr>
+                  <td>${fmt(l.timestamp)}</td>
+                  <td><span class="status-badge s-${l.status || 'present'}">${l.status || 'present'}</span></td>
+                  <td style="font-family:var(--mono);font-size:0.78rem;color:var(--muted)">${l.ip_address || '—'}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>`;
+      }
+
+      // Stop skeleton pulse
+      document.querySelectorAll('.pulse').forEach(el => el.classList.remove('pulse'));
+
+    } catch (err) {
+      document.getElementById('log-body').innerHTML = `
+        <div class="empty" style="color:var(--red)">
+          <div class="icon">⚠️</div>
+          ${err.message}
+        </div>`;
+      document.querySelectorAll('.pulse').forEach(el => el.classList.remove('pulse'));
+    }
+  }
+
+  load();
+</script>
+</body>
+</html>

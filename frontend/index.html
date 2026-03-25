@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AttendQR — Smart Attendance System</title>
+
+  <!-- QR scanner library -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+  <!-- QR generation for display -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <style>
+    /* ════════════════════════════════════════
+       DESIGN SYSTEM — Industrial Precision
+       Palette: Near-black + Electric Amber + Slate
+    ════════════════════════════════════════ */
+    @import url('https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,700&display=swap');
+
+    :root {
+      --bg:        #0d0e11;
+      --surface:   #14161b;
+      --surface2:  #1c1f27;
+      --border:    #2a2d38;
+      --amber:     #f5a623;
+      --amber-dim: #c47d0e;
+      --green:     #2dd4a0;
+      --red:       #f05252;
+      --blue:      #5b9cf6;
+      --text:      #e8eaf0;
+      --muted:     #6b7280;
+      --radius:    8px;
+      --mono:      'Space Mono', monospace;
+      --sans:      'DM Sans', sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── Layout Shell ── */
+    #app { display: flex; min-height: 100vh; }
+
+    .sidebar {
+      width: 220px;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 0;
+      flex-shrink: 0;
+      transition: transform 0.3s;
+    }
+
+    .sidebar-logo {
+      padding: 24px 20px 20px;
+      border-bottom: 1px solid var(--border);
+    }
+    .sidebar-logo .logo-mark {
+      font-family: var(--mono);
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--amber);
+      letter-spacing: -0.5px;
+    }
+    .sidebar-logo .logo-sub {
+      font-size: 10px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      margin-top: 2px;
+    }
+
+    .nav-section { padding: 16px 12px 8px; }
+    .nav-label {
+      font-size: 9px;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      color: var(--muted);
+      padding: 0 8px;
+      margin-bottom: 6px;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: var(--radius);
+      cursor: pointer;
+      color: var(--muted);
+      font-size: 13.5px;
+      font-weight: 500;
+      transition: all 0.15s;
+      border: none;
+      background: none;
+      width: 100%;
+      text-align: left;
+    }
+    .nav-item:hover { background: var(--surface2); color: var(--text); }
+    .nav-item.active { background: rgba(245,166,35,0.12); color: var(--amber); }
+    .nav-item .icon { font-size: 16px; width: 20px; text-align: center; }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding: 16px 12px;
+      border-top: 1px solid var(--border);
+    }
+    .user-badge {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+    }
+    .user-avatar {
+      width: 30px; height: 30px;
+      background: var(--amber-dim);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: #000;
+      font-weight: 700;
+    }
+
+    /* ── Main Content ── */
+    .main { flex: 1; display: flex; flex-direction: column; overflow: auto; }
+
+    .topbar {
+      height: 56px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 28px;
+      background: var(--surface);
+      flex-shrink: 0;
+    }
+    .topbar-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .topbar-meta {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .content { padding: 28px; flex: 1; }
+
+    /* ── Views (pages) ── */
+    .view { display: none; }
+    .view.active { display: block; }
+
+    /* ── Cards ── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+    }
+    .card-title {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .card-value {
+      font-family: var(--mono);
+      font-size: 32px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .card-value.amber { color: var(--amber); }
+    .card-value.green { color: var(--green); }
+
+    /* ── Stat grid ── */
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    /* ── Tables ── */
+    .table-wrap { overflow-x: auto; border-radius: 10px; border: 1px solid var(--border); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    thead tr { background: var(--surface2); }
+    th {
+      text-align: left;
+      padding: 11px 16px;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+    }
+    td {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
+      vertical-align: middle;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(255,255,255,0.02); }
+
+    /* ── Badges ── */
+    .badge {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 100px;
+      font-size: 11px;
+      font-weight: 700;
+      font-family: var(--mono);
+      text-transform: uppercase;
+    }
+    .badge-green { background: rgba(45,212,160,0.15); color: var(--green); }
+    .badge-red   { background: rgba(240,82,82,0.15);  color: var(--red); }
+    .badge-amber { background: rgba(245,166,35,0.15); color: var(--amber); }
+
+    /* ── Forms ── */
+    .form-row { display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+    .form-group { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 160px; }
+    label { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    input, select {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 9px 12px;
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 13.5px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    input:focus, select:focus { border-color: var(--amber); }
+
+    /* ── Buttons ── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 18px;
+      border-radius: var(--radius);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      transition: all 0.15s;
+      font-family: var(--sans);
+    }
+    .btn-primary {
+      background: var(--amber);
+      color: #000;
+    }
+    .btn-primary:hover { background: #e8971a; transform: translateY(-1px); }
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .btn-ghost:hover { border-color: var(--text); color: var(--text); }
+    .btn-danger { background: rgba(240,82,82,0.15); color: var(--red); border: 1px solid rgba(240,82,82,0.3); }
+    .btn-danger:hover { background: rgba(240,82,82,0.25); }
+    .btn-sm { padding: 5px 12px; font-size: 12px; }
+
+    /* ── Login Screen ── */
+    #login-screen {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+    }
+    .login-card {
+      width: 360px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 40px;
+    }
+    .login-logo { font-family: var(--mono); font-size: 24px; font-weight: 700; color: var(--amber); margin-bottom: 4px; }
+    .login-sub { color: var(--muted); font-size: 13px; margin-bottom: 32px; }
+    .login-card input { width: 100%; margin-bottom: 12px; }
+    .login-card .btn { width: 100%; justify-content: center; margin-top: 4px; }
+    .login-error { color: var(--red); font-size: 12px; margin-top: 8px; display: none; }
+
+    /* ── QR Generator ── */
+    .qr-grid {
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+    .qr-display-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      text-align: center;
+    }
+    #qr-image-container {
+      width: 260px;
+      height: 260px;
+      background: white;
+      border-radius: 8px;
+      margin: 0 auto 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    #qr-image-container img { width: 100%; height: 100%; object-fit: contain; }
+    .qr-student-name { font-weight: 700; font-size: 16px; margin-bottom: 4px; }
+    .qr-expiry-bar { margin-top: 12px; }
+    .expiry-label { font-size: 11px; color: var(--muted); font-family: var(--mono); margin-bottom: 6px; }
+    .progress-track {
+      height: 4px;
+      background: var(--surface2);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--amber);
+      border-radius: 2px;
+      transition: width 0.5s linear, background 0.3s;
+    }
+    .progress-fill.danger { background: var(--red); }
+
+    /* ── Scanner Page ── */
+    .scanner-layout {
+      display: grid;
+      grid-template-columns: 1fr 360px;
+      gap: 24px;
+      align-items: start;
+    }
+    #scanner-container {
+      border-radius: 12px;
+      overflow: hidden;
+      border: 2px solid var(--border);
+      position: relative;
+      background: #000;
+      min-height: 360px;
+    }
+    #reader { width: 100%; }
+    .scanner-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      border-radius: 10px;
+    }
+    /* Corner brackets */
+    .scanner-overlay::before,
+    .scanner-overlay::after {
+      content: '';
+      position: absolute;
+      width: 40px; height: 40px;
+      border-color: var(--amber);
+      border-style: solid;
+    }
+    .scanner-overlay::before { top: 20px; left: 20px; border-width: 3px 0 0 3px; }
+    .scanner-overlay::after  { bottom: 20px; right: 20px; border-width: 0 3px 3px 0; }
+
+    .scan-result-feed {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .scan-result-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      animation: slideIn 0.3s ease;
+    }
+    .scan-result-card.success { border-color: rgba(45,212,160,0.4); }
+    .scan-result-card.error   { border-color: rgba(240,82,82,0.4); }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(20px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+    .scan-result-title { font-weight: 700; font-size: 15px; margin-bottom: 4px; }
+    .scan-result-meta { font-size: 12px; color: var(--muted); font-family: var(--mono); }
+
+    .camera-badge {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      background: rgba(0,0,0,0.7);
+      border: 1px solid var(--green);
+      border-radius: 100px;
+      padding: 4px 10px;
+      font-size: 11px;
+      color: var(--green);
+      font-family: var(--mono);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .live-dot {
+      width: 6px; height: 6px;
+      background: var(--green);
+      border-radius: 50%;
+      animation: pulse 1.5s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    /* ── Section headers ── */
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+    .section-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .section-sub {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* ── Toast ── */
+    .toast-container {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 999;
+    }
+    .toast {
+      padding: 12px 18px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      animation: toastIn 0.3s ease;
+      max-width: 320px;
+    }
+    .toast-success { background: rgba(45,212,160,0.15); border: 1px solid var(--green); color: var(--green); }
+    .toast-error   { background: rgba(240,82,82,0.15);  border: 1px solid var(--red);   color: var(--red); }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── Divider ── */
+    .divider { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+
+    /* ── Filters row ── */
+    .filters { display: flex; gap: 10px; margin-bottom: 16px; align-items: center; flex-wrap: wrap; }
+    .filters input, .filters select { margin-bottom: 0; flex: 1; min-width: 140px; }
+
+    /* ── Empty state ── */
+    .empty-state {
+      text-align: center;
+      padding: 48px 24px;
+      color: var(--muted);
+    }
+    .empty-state .emoji { font-size: 40px; margin-bottom: 12px; }
+    .empty-state p { font-size: 14px; }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .sidebar { display: none; }
+      .stat-grid { grid-template-columns: 1fr 1fr; }
+      .qr-grid, .scanner-layout { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ════════════════════════════════════════════════════════════════
+     LOGIN SCREEN
+════════════════════════════════════════════════════════════════ -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="login-logo">AttendQR</div>
+    <div class="login-sub">Smart Attendance System — Admin Portal</div>
+    <label>Username</label>
+    <input type="text" id="login-user" placeholder="admin" autocomplete="username" />
+    <label>Password</label>
+    <input type="password" id="login-pass" placeholder="••••••••" autocomplete="current-password" />
+    <div class="login-error" id="login-error">Invalid credentials. Try again.</div>
+    <button class="btn btn-primary" onclick="doLogin()">Sign In →</button>
+    <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border);font-size:11px;color:var(--muted);text-align:center;">
+      Default: <span style="font-family:var(--mono)">admin / admin123</span>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════
+     MAIN APP SHELL
+════════════════════════════════════════════════════════════════ -->
+<div id="app" style="display:none;">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-mark">AttendQR</div>
+      <div class="logo-sub">Attendance System</div>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">Main</div>
+      <button class="nav-item active" onclick="showView('dashboard')">
+        <span class="icon">⬛</span> Dashboard
+      </button>
+      <button class="nav-item" onclick="showView('scanner')">
+        <span class="icon">📷</span> QR Scanner
+      </button>
+      <button class="nav-item" onclick="showView('generator')">
+        <span class="icon">🔐</span> QR Generator
+      </button>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">Admin</div>
+      <button class="nav-item" onclick="showView('students')">
+        <span class="icon">👤</span> Students
+      </button>
+      <button class="nav-item" onclick="showView('logs')">
+        <span class="icon">📋</span> Attendance Logs
+      </button>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="user-badge">
+        <div class="user-avatar" id="sidebar-avatar">A</div>
+        <div>
+          <div style="font-size:13px;font-weight:600;" id="sidebar-username">Admin</div>
+          <div style="font-size:11px;color:var(--muted);">Administrator</div>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="doLogout()" style="margin-left:auto;">⏏</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main">
+    <div class="topbar">
+      <div class="topbar-title" id="topbar-title">Dashboard</div>
+      <div class="topbar-meta" id="topbar-clock">—</div>
+    </div>
+
+    <div class="content">
+
+      <!-- ── DASHBOARD ── -->
+      <div class="view active" id="view-dashboard">
+        <div class="stat-grid">
+          <div class="card">
+            <div class="card-title">Total Students</div>
+            <div class="card-value amber" id="stat-students">—</div>
+          </div>
+          <div class="card">
+            <div class="card-title">Present Today</div>
+            <div class="card-value green" id="stat-today">—</div>
+          </div>
+          <div class="card">
+            <div class="card-title">Total Records</div>
+            <div class="card-value" id="stat-total">—</div>
+          </div>
+        </div>
+
+        <div style="font-size:14px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:12px;">Recent Activity</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Student</th><th>Time</th><th>Status</th></tr></thead>
+            <tbody id="recent-logs-body">
+              <tr><td colspan="3" style="text-align:center;color:var(--muted);padding:24px;">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ── QR SCANNER ── -->
+      <div class="view" id="view-scanner">
+        <div class="section-header">
+          <div>
+            <div class="section-title">QR Scanner</div>
+            <div class="section-sub">Point your camera at a student's QR code to log attendance</div>
+          </div>
+          <div>
+            <button class="btn btn-primary" id="start-scan-btn" onclick="startScanner()">▶ Start Camera</button>
+            <button class="btn btn-ghost" id="stop-scan-btn" onclick="stopScanner()" style="display:none;">■ Stop</button>
+          </div>
+        </div>
+
+        <!-- Anti-cheat notice -->
+        <div style="background:rgba(245,166,35,0.08);border:1px solid rgba(245,166,35,0.3);border-radius:8px;padding:12px 16px;font-size:12px;color:var(--amber);margin-bottom:16px;display:flex;gap:8px;align-items:center;">
+          <span>🔒</span>
+          <span><strong>Anti-Cheat Active:</strong> Only live camera feeds are accepted. File/image uploads are disabled. Each QR is single-use and expires in 15 seconds.</span>
+        </div>
+
+        <div class="scanner-layout">
+          <div>
+            <div id="scanner-container">
+              <div id="reader"></div>
+              <div class="scanner-overlay"></div>
+              <div class="camera-badge" id="camera-badge" style="display:none;">
+                <div class="live-dot"></div> LIVE
+              </div>
+            </div>
+            <div id="scanner-status" style="text-align:center;margin-top:12px;font-size:13px;color:var(--muted);">
+              Press "Start Camera" to begin scanning
+            </div>
+          </div>
+
+          <div>
+            <div style="font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:12px;">Scan Results</div>
+            <div class="scan-result-feed" id="scan-feed">
+              <div style="text-align:center;padding:32px;color:var(--muted);font-size:13px;">
+                Scan results will appear here…
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── QR GENERATOR ── -->
+      <div class="view" id="view-generator">
+        <div class="section-header">
+          <div>
+            <div class="section-title">QR Generator</div>
+            <div class="section-sub">Select a student to display their rotating QR code</div>
+          </div>
+        </div>
+
+        <div class="qr-grid">
+          <div class="qr-display-card">
+            <div id="qr-image-container">
+              <div style="color:var(--muted);font-size:13px;">No student selected</div>
+            </div>
+            <div class="qr-student-name" id="qr-student-name">—</div>
+            <div style="font-size:11px;color:var(--muted);margin-bottom:8px;" id="qr-student-id">Select a student to generate QR</div>
+            <div class="qr-expiry-bar">
+              <div class="expiry-label">QR EXPIRES IN <span id="qr-countdown">—</span>s</div>
+              <div class="progress-track">
+                <div class="progress-fill" id="qr-progress-fill"></div>
+              </div>
+            </div>
+            <div style="margin-top:16px;font-size:11px;color:var(--muted);" id="qr-refresh-label">—</div>
+          </div>
+
+          <div>
+            <div style="font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:12px;">Select Student</div>
+            <div class="filters" style="margin-bottom:16px;">
+              <input type="text" id="gen-search" placeholder="Search students…" oninput="filterGenStudents()" />
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Name</th><th>Email</th><th>Action</th></tr></thead>
+                <tbody id="gen-students-body">
+                  <tr><td colspan="3" style="text-align:center;color:var(--muted);padding:24px;">Loading…</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── STUDENTS ── -->
+      <div class="view" id="view-students">
+        <div class="section-header">
+          <div>
+            <div class="section-title">Students</div>
+            <div class="section-sub">Manage enrolled students</div>
+          </div>
+          <button class="btn btn-primary" onclick="toggleAddStudent()">+ Add Student</button>
+        </div>
+
+        <div id="add-student-panel" style="display:none;">
+          <div class="card" style="margin-bottom:20px;">
+            <div style="font-size:14px;font-weight:700;margin-bottom:16px;">Add New Student</div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Full Name *</label>
+                <input type="text" id="new-name" placeholder="e.g. Maria Santos" />
+              </div>
+              <div class="form-group">
+                <label>Email (optional)</label>
+                <input type="email" id="new-email" placeholder="e.g. maria@school.edu" />
+              </div>
+            </div>
+            <div style="display:flex;gap:10px;">
+              <button class="btn btn-primary" onclick="addStudent()">Save Student</button>
+              <button class="btn btn-ghost" onclick="toggleAddStudent()">Cancel</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="filters">
+          <input type="text" id="student-search" placeholder="Search by name…" oninput="filterStudents()" />
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Name</th><th>Email</th><th>Registered</th><th>Device</th><th></th></tr></thead>
+            <tbody id="students-body">
+              <tr><td colspan="5" style="text-align:center;color:var(--muted);padding:24px;">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ── ATTENDANCE LOGS ── -->
+      <div class="view" id="view-logs">
+        <div class="section-header">
+          <div>
+            <div class="section-title">Attendance Logs</div>
+            <div class="section-sub">Full history of attendance records</div>
+          </div>
+          <button class="btn btn-ghost" onclick="exportCSV()">⬇ Export CSV</button>
+        </div>
+
+        <div class="filters">
+          <input type="date" id="log-date-filter" onchange="loadLogs()" />
+          <input type="text"  id="log-search" placeholder="Search by name…" oninput="filterLogs()" />
+          <button class="btn btn-ghost btn-sm" onclick="clearLogFilters()">Clear</button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Student</th><th>Timestamp</th><th>Status</th><th>IP</th><th>Device UA</th><th></th></tr></thead>
+            <tbody id="logs-body">
+              <tr><td colspan="6" style="text-align:center;color:var(--muted);padding:24px;">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div><!-- /content -->
+  </main>
+</div>
+
+<!-- Toast container -->
+<div class="toast-container" id="toast-container"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
